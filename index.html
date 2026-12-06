@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MarYamAdel</title>
+<meta name="theme-color" content="#7cc7ff">
+<meta name="description" content="MarYamAdel: a fun English crossword game for kids, with hearts, points and stages.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MarYamAdel">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, bright, big and simple for small fingers
+   IDEA: a toy Scrabble set on a sunny day, with Mimi the talking tile as guide
+   PICTURE: the crossword board, Mimi beside the clue, chunky tiles on a rack
+   COLOUR and TYPE: sky blue, grass green board, butter tiles, cherry hearts; Fredoka throughout
+   LAYOUT: top bar (home, stage, hearts, points), board, Mimi + clue, rack, buttons */
+:root{color-scheme:light;--sky:#8fd3ff;--sky2:#d8f1ff;--ink:#23324a;--board:#2fa66a;--boardDk:#1f7f4f;--cell:#e6f6ec;--tile:#ffe7a3;--tileEdge:#e0b54d;--tileInk:#5a3a0c;--heart:#ff4d6d;--sun:#ffc93c;--pink:#ff8fb1;--purple:#8a5cf6;--card:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:linear-gradient(var(--sky) 0,var(--sky2) 420px,#fff6e0 100%);color:var(--ink);font:600 17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+p{text-align:justify}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:4px solid var(--purple);outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:0 max(4vw,12px)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;padding:calc(env(safe-area-inset-top) + 8px) 0 8px;background:rgba(143,211,255,.92);backdrop-filter:blur(6px)}
+.top .wrap{display:flex;align-items:center;gap:8px}
+.rb{border:0;width:48px;height:48px;border-radius:16px;background:#fff;box-shadow:0 4px 0 #5fb3e8;display:grid;place-items:center;flex:none;transition:transform .12s}
+.rb:active{transform:translateY(3px);box-shadow:0 1px 0 #5fb3e8}
+.rb svg{width:26px;height:26px}
+.pill{background:#fff;border-radius:999px;padding:6px 14px;box-shadow:0 4px 0 #5fb3e8;white-space:nowrap;font-size:16px}
+.hearts{display:flex;gap:2px;margin-left:auto}
+.hearts svg{width:26px;height:26px}
+.hearts .lost{animation:brk .6s forwards}
+@keyframes brk{40%{transform:scale(1.4) rotate(-12deg)}100%{transform:scale(1)}}
+.pts{display:flex;align-items:center;gap:6px}
+.pts svg{width:20px;height:20px}
+.pts.up{animation:pp .5s}
+@keyframes pp{50%{transform:scale(1.25)}}
+.install{display:none;border:0;border-radius:999px;background:var(--sun);font-size:15px;min-height:44px;padding:0 14px;box-shadow:0 4px 0 #d9a21a;align-items:center;gap:6px;white-space:nowrap}
+.install.on{display:inline-flex}
+.install svg{width:18px;height:18px}
+@media(max-width:520px){.top .pill.st{padding:6px 10px}.hearts svg{width:22px;height:22px}.install{padding:0 10px}.install span{display:none}}
+</style>
+<div class="top"><div class="wrap">
+  <button class="rb" id="homeBtn" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="#23324a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10" fill="#ffe7a3"/><path d="M10 20v-5h4v5"/></svg></button>
+  <div class="pill st" id="stg">MarYamAdel</div>
+  <div class="hearts" id="hearts" aria-label="Hearts"></div>
+  <div class="pill pts" id="ptsBox"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="#ffc93c" stroke="#d9a21a" stroke-width="1.2"/></svg><b id="pts">0</b></div>
+  <button class="install" id="inst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Install</span></button>
+</div><div class="wrap"><div class="team hide" id="team"></div></div></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.8 8.2 3 4.5 6.6 4.5c2.2 0 3.6 1.3 5.4 3.3 1.8-2 3.2-3.3 5.4-3.3 3.6 0 5.8 3.7 4.2 7.3C19.5 16.4 12 21 12 21z"/></symbol>
+  <symbol id="mimi" viewBox="0 0 120 120">
+    <rect x="14" y="20" width="92" height="92" rx="20" fill="#e0b54d"/>
+    <rect x="14" y="12" width="92" height="92" rx="20" fill="#ffe7a3"/>
+    <circle cx="44" cy="52" r="9" fill="#23324a" class="eye"/><circle cx="76" cy="52" r="9" fill="#23324a" class="eye"/>
+    <circle cx="47" cy="49" r="3" fill="#fff"/><circle cx="79" cy="49" r="3" fill="#fff"/>
+    <circle cx="32" cy="70" r="7" fill="#ff8fb1" opacity=".7"/><circle cx="88" cy="70" r="7" fill="#ff8fb1" opacity=".7"/>
+    <text x="96" y="98" text-anchor="end" font-family="Fredoka" font-weight="700" font-size="14" fill="#5a3a0c">M3</text>
+  </symbol>
+</svg>
+
+<style>
+.mimi{position:relative;flex:none}
+.mimi svg{width:100%;height:100%;display:block}
+.mimi .mouth{position:absolute;left:50%;top:61%;transform:translateX(-50%);width:30%;height:16%}
+.mimi{animation:bounce 2.2s ease-in-out infinite}
+.mimi.happy{animation:jump .6s 2}
+.mimi.sad{animation:wob .5s 2}
+@keyframes bounce{50%{transform:translateY(-6px)}}
+@keyframes jump{40%{transform:translateY(-22px) rotate(-6deg)}}
+@keyframes wob{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+#home{padding:18px 0 40px}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.hero .mimi{width:130px;height:130px}
+h1{font:700 clamp(38px,9vw,58px)/1.02 Fredoka,system-ui,sans-serif;margin:6px 0 0;color:#fff;text-shadow:0 4px 0 #3e9bd6,0 8px 18px rgba(0,0,0,.12)}
+.hero .say{background:#fff;border-radius:22px;padding:10px 18px;box-shadow:0 4px 0 #cde7f7;max-width:420px;text-align:center}
+.lvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+@media(max-width:640px){.lvls{grid-template-columns:minmax(0,1fr)}}
+.lvc{border:0;border-radius:26px;padding:16px;text-align:left;color:#fff;display:flex;flex-direction:column;gap:6px;transition:transform .15s;position:relative;overflow:hidden}
+.lvc:hover{transform:translateY(-4px) rotate(-1deg)}.lvc:active{transform:translateY(3px)}
+.lvc.e{background:#2fbf71;box-shadow:0 7px 0 #1f8f52}.lvc.m{background:#ff9f1c;box-shadow:0 7px 0 #cc7a0c}.lvc.h{background:#ff4d6d;box-shadow:0 7px 0 #c8304d}
+.lvc b{font-size:30px;line-height:1}
+.lvc small{font-size:15px;opacity:.95}
+.lvc .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lvc .hs{display:flex}.lvc .hs svg{width:18px;height:18px;fill:#fff}
+.lvc .go{margin-top:6px;align-self:flex-start;background:#fff;color:var(--ink);border-radius:999px;padding:6px 16px;font-size:16px}
+.lvc .tl{position:absolute;right:-8px;top:-8px;width:74px;height:74px;border-radius:16px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:40px;transform:rotate(12deg)}
+.reset{display:block;margin:18px auto 0;border:0;background:none;color:#3e7fae;text-decoration:underline;font-size:15px;min-height:44px}
+.ios{display:none;background:#fff;border-radius:16px;padding:10px 14px;margin:14px auto 0;max-width:460px;font-size:15px}
+.ios.on{display:block}
+</style>
+<main class="wrap" id="home">
+  <div class="hero">
+    <div class="mimi" id="mimiHome"><svg><use href="#mimi"/></svg><svg class="mouth" viewBox="0 0 30 16"><path d="M3 3q12 14 24 0" fill="none" stroke="#23324a" stroke-width="3.5" stroke-linecap="round"/></svg></div>
+    <h1>MarYamAdel</h1>
+    <div class="say">Hi, I am Mimi! Play alone or with friends. Every game brings new words. Choose players, then pick a level.</div>
+  </div>
+<style>
+.mode{background:#fff;border-radius:26px;padding:16px;margin-top:20px;box-shadow:0 5px 0 #cde7f7}
+.mode h3{margin:0 0 10px;font-size:20px}
+.pc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pb{border:0;border-radius:18px;min-height:64px;background:var(--sky2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;transition:transform .15s;box-shadow:0 4px 0 #b9dcf2}
+.pb:active{transform:translateY(3px)}
+.pb .ppl{display:flex;gap:1px}.pb .ppl svg{width:16px;height:16px}
+.pb[aria-pressed=true]{background:var(--purple);color:#fff;box-shadow:0 4px 0 #5b36b8}
+.pb[aria-pressed=true] .ppl svg{animation:hop .9s ease-in-out infinite}
+.pb .ppl svg:nth-child(2){animation-delay:.1s}.pb .ppl svg:nth-child(3){animation-delay:.2s}.pb .ppl svg:nth-child(4){animation-delay:.3s}
+@keyframes hop{30%{transform:translateY(-4px)}60%{transform:translateY(0)}}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(max-width:420px){.names{grid-template-columns:minmax(0,1fr)}}
+.names label{display:flex;align-items:center;gap:8px;background:#f6fbff;border-radius:14px;padding:6px 10px;border:3px solid var(--pc)}
+.names label i{width:14px;height:14px;border-radius:50%;background:var(--pc);flex:none}
+.names input{border:0;background:none;font:600 16px Fredoka,system-ui,sans-serif;color:var(--ink);width:100%;min-height:36px;outline:none}
+.mhelp{margin:10px 0 0;font-size:15px;color:#5d7a96}
+</style>
+  <div class="mode">
+    <h3>Who is playing?</h3>
+    <div class="pc" id="pc"></div>
+    <div class="names" id="names"></div>
+    <p class="mhelp" id="mhelp"></p>
+  </div>
+  <div class="lvls" id="lvls"></div>
+  <button class="reset" id="resetAll">Start all levels again</button>
+  <p class="ios" id="ios">On iPhone or iPad: open this page in Safari, tap Share, then choose “Add to Home Screen”.</p>
+</main>
+
+<style>
+#game{padding:12px 0 30px}
+.play{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){.play{grid-template-columns:minmax(0,1fr)}}
+.boardbox{background:var(--board);border:5px solid #fff;border-radius:26px;padding:clamp(8px,2.4vw,16px);box-shadow:0 8px 0 var(--boardDk)}
+#board{display:grid;gap:4px;margin:0 auto}
+.c{aspect-ratio:1;border-radius:9px;position:relative}
+.c.w{background:var(--cell);border:0;padding:0;display:grid;place-items:center;font:700 clamp(16px,4.6vw,26px)/1 Fredoka,system-ui,sans-serif;color:var(--tileInk);transition:transform .15s,background .15s}
+.c.w.hl{background:#b9f0cf}
+.c.w.cur{box-shadow:0 0 0 4px var(--sun) inset;animation:blink 1s infinite}
+@keyframes blink{50%{box-shadow:0 0 0 4px rgba(255,201,60,.35) inset}}
+.c.w.f{background:var(--tile);box-shadow:0 3px 0 var(--tileEdge)}
+.c.w.ok{background:#9be47a;box-shadow:0 3px 0 #5fae3c;color:#1d4a10}
+.c.w.bad{background:#ffb0bf;animation:sh .35s}
+.c.w.pop{animation:pop .45s}
+.c .n{position:absolute;left:3px;top:2px;font:700 clamp(8px,1.9vw,11px)/1 Fredoka,system-ui,sans-serif;color:#1f7f4f}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes pop{50%{transform:scale(1.22) rotate(4deg)}}
+.side{display:flex;flex-direction:column;gap:14px}
+.talk{display:flex;align-items:flex-end;gap:10px}
+.talk .mimi{width:84px;height:84px}
+.bub{flex:1;background:#fff;border-radius:22px 22px 22px 6px;padding:12px 14px;box-shadow:0 5px 0 #cde7f7;display:flex;gap:10px;align-items:center;min-height:92px}
+.bub .pic{font-size:46px;line-height:1;flex:none}
+.bub .pic.q{width:52px;height:52px;border-radius:14px;background:var(--sky2);display:grid;place-items:center;font-size:30px;color:#3e7fae}
+.bub small{display:block;color:#5d7a96;font-size:14px}
+.bub p{margin:0;font-size:19px;line-height:1.25;text-align:left}
+.dots{display:flex;gap:4px;margin-top:6px}.dots i{width:16px;height:6px;border-radius:3px;background:#d9e8f3}.dots i.f{background:var(--sun)}
+.rack{background:linear-gradient(#c98a4b,#9a6230);border-radius:18px;padding:14px 10px 18px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:86px;box-shadow:0 7px 0 #6e4219}
+.tile{width:56px;height:56px;border:0;border-radius:12px;background:var(--tile);color:var(--tileInk);font:700 30px/1 Fredoka,system-ui,sans-serif;box-shadow:0 5px 0 var(--tileEdge);position:relative;transition:transform .12s;animation:drop .45s cubic-bezier(.3,1.6,.5,1) backwards}
+.tile:hover{transform:rotate(-6deg) translateY(-3px)}
+.tile:active{transform:translateY(4px);box-shadow:0 1px 0 var(--tileEdge)}
+.tile sub{position:absolute;right:6px;bottom:4px;font-size:11px}
+@keyframes drop{from{transform:translateY(-26px) scale(.5);opacity:0}}
+.rack .msg{color:#fff3d6;align-self:center;text-align:center}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.act{border:0;border-radius:18px;min-height:58px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s;position:relative}
+.act:active{transform:translateY(3px)}
+.act svg{width:26px;height:26px;transition:transform .4s}
+.act.u{background:#fff;box-shadow:0 5px 0 #cde7f7}
+.act.u:hover svg{transform:rotate(-50deg)}
+.act.hn{background:var(--sun);box-shadow:0 5px 0 #d9a21a}
+.act.hn:hover svg{transform:scale(1.2) rotate(-10deg)}
+.act.hn[disabled]{opacity:.5;cursor:default}
+.badge{position:absolute;top:-6px;right:-6px;background:var(--purple);color:#fff;border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-size:15px;box-shadow:0 2px 0 #5b36b8}
+.words{margin-top:18px}
+.words h3{font-size:20px;margin:0 0 8px}
+.wl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.wc{border:0;border-radius:16px;background:#fff;padding:8px 10px;min-height:52px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 0 #cde7f7;text-align:left;font-size:15px}
+.wc b{width:28px;height:28px;border-radius:9px;background:var(--sky2);display:grid;place-items:center;flex:none;font-size:14px}
+.wc .em{font-size:24px;flex:none}
+.wc .ar{margin-left:auto;color:#5d7a96;flex:none}
+.wc.on{outline:4px solid var(--sun)}
+.wc.done{background:#dcf7cf}.wc.done b{background:#9be47a}
+</style>
+<style>
+.team{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 6px;scroll-snap-type:x mandatory}
+.tm{flex:1 0 auto;min-width:96px;scroll-snap-align:start;background:#fff;border-radius:16px;padding:6px 10px;border:3px solid transparent;box-shadow:0 4px 0 #cde7f7;display:flex;flex-direction:column;gap:0;transition:transform .2s}
+.tm .nm{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.15;word-break:normal;overflow-wrap:normal;hyphens:none}
+.tm .nm i{width:12px;height:12px;border-radius:50%;background:var(--pc);flex:none}
+.tm .st{display:flex;justify-content:space-between;gap:6px;font-size:14px;color:#5d7a96;white-space:nowrap}
+.tm.on{border-color:var(--pc);transform:translateY(-3px);box-shadow:0 7px 0 var(--pc)}
+.tm.out{opacity:.45}
+.bub.turn{box-shadow:0 5px 0 var(--pc);outline:3px solid var(--pc)}
+</style>
+<main class="wrap hide" id="game">
+  <div class="play">
+    <div class="boardbox"><div id="board" role="grid" aria-label="Crossword board"></div></div>
+    <div class="side">
+      <div class="talk">
+        <div class="mimi" id="mimi"><svg><use href="#mimi"/></svg><svg class="mouth" viewBox="0 0 30 16"><path id="mouth" d="M3 3q12 14 24 0" fill="none" stroke="#23324a" stroke-width="3.5" stroke-linecap="round"/></svg></div>
+        <div class="bub" aria-live="polite"><div class="pic" id="pic"></div><div><small id="cn"></small><p id="ct"></p><div class="dots" id="dots"></div></div></div>
+      </div>
+      <div class="rack" id="rack"></div>
+      <div class="acts">
+        <button class="act u" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h9a5 5 0 0 1 0 10h-3"/></svg>Undo</button>
+        <button class="act hn" id="hint"><svg viewBox="0 0 24 24" fill="none" stroke="#5a3a0c" stroke-width="2.2" stroke-linecap="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="#fff"/></svg>Hint<span class="badge" id="hb">2</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="words"><h3>Words to find</h3><div class="wl" id="wl"></div></div>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(35,50,74,.5);display:none;place-items:center;padding:16px;z-index:9}
+.modal.show{display:grid}
+.mbox{background:#fff;border-radius:30px;padding:22px 20px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.15);animation:zoom .35s cubic-bezier(.3,1.5,.5,1)}
+@keyframes zoom{from{transform:scale(.6);opacity:0}}
+.mbox .mimi{width:96px;height:96px;margin:-64px auto 4px}
+.mbox h2{font-size:32px;margin:0;line-height:1.1}
+.stars{display:flex;justify-content:center;gap:6px;margin:10px 0}
+.stars svg{width:46px;height:46px;animation:spin .6s backwards}
+.stars svg:nth-child(2){animation-delay:.15s}.stars svg:nth-child(3){animation-delay:.3s}
+@keyframes spin{from{transform:scale(0) rotate(-180deg)}}
+.sum{background:#f3f9ff;border-radius:18px;padding:10px 14px;margin:10px 0 14px;text-align:left;font-size:16px}
+.sum div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.sum .tot{border-top:2px dashed #cde7f7;margin-top:4px;padding-top:6px;font-size:19px}
+.big{width:100%;border:0;border-radius:20px;min-height:58px;font-size:20px;color:#fff;background:#2fbf71;box-shadow:0 6px 0 #1f8f52;margin-top:4px}
+.big.alt{background:#fff;color:var(--ink);box-shadow:0 6px 0 #cde7f7;margin-top:12px}
+.big:active{transform:translateY(3px)}
+#conf{position:fixed;inset:0;pointer-events:none;z-index:10}
+</style>
+<div class="modal" id="mWin"><div class="mbox">
+  <div class="mimi happy"><svg><use href="#mimi"/></svg><svg class="mouth" viewBox="0 0 30 16"><path d="M3 3q12 14 24 0" fill="none" stroke="#23324a" stroke-width="3.5" stroke-linecap="round"/></svg></div>
+  <h2 id="wT">Stage clear!</h2><div class="stars" id="wS"></div><div class="sum" id="wSum"></div>
+  <button class="big" id="nextBtn">Next stage</button><button class="big alt" id="winHome">Home</button>
+</div></div>
+<div class="modal" id="mLose"><div class="mbox">
+  <div class="mimi sad"><svg><use href="#mimi"/></svg><svg class="mouth" viewBox="0 0 30 16"><path d="M3 13q12 -12 24 0" fill="none" stroke="#23324a" stroke-width="3.5" stroke-linecap="round"/></svg></div>
+  <h2>Oh no, no more hearts!</h2><div class="sum" id="lSum"></div>
+  <button class="big" id="retryBtn">Try this stage again</button><button class="big alt" id="loseHome">Home</button>
+</div></div>
+<style>
+.turnbox{border-radius:30px;padding:26px 20px;max-width:360px;width:100%;text-align:center;color:#fff;animation:zoom .35s cubic-bezier(.3,1.5,.5,1);box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.turnbox small{font-size:18px;opacity:.9}
+.turnbox h2{font-size:clamp(32px,9vw,44px);margin:4px 0 8px;line-height:1.05;overflow-wrap:anywhere}
+.turnbox p{text-align:center;margin:0 0 16px}
+.turnbox .big{background:#fff;color:var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.rk{display:grid;gap:8px;margin:12px 0}
+.rk .r{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;background:#f3f9ff;border-radius:16px;padding:8px 10px;text-align:left;border-left:6px solid var(--pc)}
+.rk .md{font-size:24px;text-align:center}
+.rk .nm{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .nm small{display:block;font-size:13px;color:#5d7a96;white-space:normal}
+.rk .sc{font-size:20px;white-space:nowrap}
+.lvlbar{height:8px;border-radius:4px;background:#dfeaf3;margin-top:4px;overflow:hidden}
+.lvlbar b{display:block;height:100%;background:var(--pc);border-radius:4px}
+</style>
+<div class="modal" id="mTurn"><div class="turnbox" id="turnBox"><small>Next turn</small><h2 id="tName"></h2><p id="tMsg"></p><button class="big" id="readyBtn">I am ready!</button></div></div>
+<div class="modal" id="mRes"><div class="mbox">
+  <div class="mimi happy"><svg><use href="#mimi"/></svg><svg class="mouth" viewBox="0 0 30 16"><path d="M3 3q12 14 24 0" fill="none" stroke="#23324a" stroke-width="3.5" stroke-linecap="round"/></svg></div>
+  <h2 id="resT">Game results</h2><div class="rk" id="resRk"></div>
+  <button class="big" id="keepBtn">Keep playing</button><button class="big alt" id="endBtn">End game</button>
+</div></div>
+<canvas id="conf"></canvas>
+
+<script>
+{
+const VAL={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
+const BANK={
+easy:[["CAT","🐱","A pet that says meow|A small furry pet that purrs"],["DOG","🐶","A pet that barks|This pet wags its tail"],["SUN","☀️","It shines in the day|A big hot star in our sky"],["BUS","🚌","A big car for many people|It takes children to school"],["HAT","🎩","You wear it on your head|It keeps the sun off your head"],["EGG","🥚","A hen lays this|It has a yellow yolk inside"],["PIG","🐷","A pink farm animal|It says oink"],["COW","🐮","It gives us milk|A farm animal that says moo"],["BEE","🐝","It makes honey|A yellow and black insect that buzzes"],["FISH","🐟","It swims in water|It has fins and lives in the sea"],["CAKE","🎂","We eat it on birthdays|A sweet food with candles on top"],["STAR","⭐","It twinkles at night|A shiny shape with five points"],["BOOK","📖","You read it|It has pages and stories"],["TREE","🌳","It has leaves and branches|Birds build nests in it"],["BALL","⚽","You kick or throw it|A round toy that bounces"],["MOON","🌙","We see it at night|It shines in the night sky"],["DUCK","🦆","It says quack|A bird that swims in a pond"],["FROG","🐸","A green animal that jumps|It says ribbit"],["MILK","🥛","A white drink|Cows give us this drink"],["BEAR","🐻","A big furry animal|It loves honey and sleeps in winter"],["CAR","🚗","Daddy drives it|It has four wheels and drives on the road"],["ANT","🐜","A very small insect|A tiny insect that lives in a hill"],["KEY","🔑","It opens a door|It locks and unlocks things"],["RAIN","🌧️","Water falling from clouds|You need an umbrella for this"],["BED","🛏️","You sleep on it|It has a pillow and a blanket"],["CUP","☕","You drink from it|It holds hot tea"],["HAND","✋","You have five fingers on it|You wave with it"],["SHIP","🚢","A big boat|It sails across the sea"],["BAT","🦇","It flies at night and sleeps upside down|A flying animal with big ears"],["FOX","🦊","An orange animal with a bushy tail|A clever wild animal like a small dog"],["OWL","🦉","A bird that hoots at night|A wise bird with big round eyes"],["BOX","📦","You keep things inside it|It has six square sides"],["PEN","🖊️","You write with ink in it|It writes like a pencil but with ink"],["MAP","🗺️","It shows you where places are|You use it to find your way"],["ICE","🧊","Frozen water|It is cold and keeps drinks cool"],["EAR","👂","You hear with it|You have one on each side of your head"],["BAG","👜","You carry things in it|Mummy keeps her purse in it"],["HEN","🐔","A mother chicken|She lays eggs"],["NUT","🥜","A squirrel eats this|A small hard food with a shell"],["PIE","🥧","A baked food with filling inside|A round pastry, sweet or savoury"],["CORN","🌽","A yellow vegetable on a cob|Popcorn is made from it"],["RICE","🍚","We eat it with lauk every day|Small white grains we cook"],["LION","🦁","The king of the jungle|A big cat that roars"],["BIRD","🐦","It has wings and feathers|It sings and flies"],["BOAT","⛵","It floats on water|You row or sail it"],["DOOR","🚪","You open it to go in|It has a handle and a lock"],["DRUM","🥁","You hit it to make music|It goes boom boom"],["SOCK","🧦","You wear it on your foot|It goes inside your shoe"],["SHOE","👞","You wear it on your foot|It has laces"],["BELL","🔔","It rings|It goes ding dong"],["GIFT","🎁","A present for someone|You open it on your birthday"],["LEAF","🍃","It grows on a tree|It is green and falls in autumn"],["FIRE","🔥","It is hot and orange|It burns wood"],["SNOW","❄️","White and cold, it falls in winter|You make a snowman with it"],["ROSE","🌹","A red flower|A flower with thorns"],["CRAB","🦀","It walks sideways|A sea animal with claws"],["GOAT","🐐","A farm animal with horns|It eats grass and says baa"],["DEER","🦌","An animal with antlers|It lives in the forest and runs fast"],["NOSE","👃","You smell with it|It is in the middle of your face"],["FOOT","🦶","You stand on it|It has five toes"],["BABY","👶","A very young child|It drinks milk and cries"],["KING","🤴","He wears a crown|The ruler of a country"],["TENT","⛺","You sleep in it when camping|A small house made of cloth"],["LAMP","💡","It gives light|You switch it on when it is dark"]],
+medium:[["APPLE","🍎","A red or green fruit|A crunchy fruit that grows on trees"],["HOUSE","🏠","A place where we live|It has a roof, walls and doors"],["TIGER","🐯","A big cat with stripes|An orange cat with black stripes"],["SNAKE","🐍","A long animal with no legs|It hisses"],["PLANE","✈️","It flies in the sky|It takes people far away"],["CLOCK","⏰","It tells the time|It goes tick tock"],["TRAIN","🚆","It runs on a railway|It has many carriages"],["HORSE","🐴","You can ride this animal|It gallops and says neigh"],["BREAD","🍞","We make toast with it|You make a sandwich with it"],["PENCIL","✏️","You write and draw with it|It has lead and an eraser"],["ROCKET","🚀","It goes to space|It blasts off with fire"],["RABBIT","🐰","It has long ears and hops|It loves carrots"],["BANANA","🍌","A long yellow fruit|Monkeys love this fruit"],["FLOWER","🌸","It grows in a garden and smells nice|Bees visit it"],["MONKEY","🐵","It climbs trees and likes bananas|A cheeky animal with a long tail"],["GRAPES","🍇","Small round fruits in a bunch|Purple or green fruits"],["TURTLE","🐢","It carries its shell|A slow animal with a hard shell"],["CLOUD","☁️","White and fluffy in the sky|Rain falls from it"],["WATER","💧","We drink it every day|Fish live in it"],["PIZZA","🍕","Round food with cheese on top|It is cut into slices"],["ZEBRA","🦓","A horse with black and white stripes|A striped animal from Africa"],["LEMON","🍋","A sour yellow fruit|You make a sour drink with it"],["MOUSE","🐭","A small animal that likes cheese|It squeaks"],["SHEEP","🐑","It gives us wool|A woolly farm animal"],["ORANGE","🍊","A round fruit and a colour|A juicy fruit you peel"],["CHERRY","🍒","A small red fruit with a stone|It sits on top of a cake"],["CANDY","🍬","A sweet treat|It is sugary and colourful"],["HONEY","🍯","Bees make it|Sweet and golden, bears love it"],["PANDA","🐼","A black and white bear|It eats bamboo"],["KOALA","🐨","It lives in Australia and hugs trees|A grey animal that eats leaves"],["WHALE","🐋","The biggest animal in the sea|It sprays water from its head"],["SHARK","🦈","A big fish with sharp teeth|It has a fin on its back"],["SNAIL","🐌","It carries its house on its back|It is slow and slimy"],["SPIDER","🕷️","It has eight legs|It spins a web"],["PARROT","🦜","A colourful bird that can talk|It copies what you say"],["CAMEL","🐫","It lives in the desert|It has a hump"],["DONUT","🍩","A round cake with a hole|A sweet ring with sprinkles"],["BURGER","🍔","Meat in a round bun|Fast food with cheese and sauce"],["COOKIE","🍪","A sweet baked biscuit|It has chocolate chips"],["CHEESE","🧀","Yellow food made from milk|Mice love it"],["POTATO","🥔","We make chips from it|A brown vegetable from the ground"],["TOMATO","🍅","A red fruit used in sauce|Ketchup is made from it"],["GUITAR","🎸","You play it with strings|A music instrument you strum"],["PIANO","🎹","It has black and white keys|You play music on it with fingers"],["TRUCK","🚚","A big vehicle that carries things|A lorry"],["ROBOT","🤖","A machine that can move and talk|It is made of metal"],["CROWN","👑","A king wears it|It is gold and shiny"],["CASTLE","🏰","A big old home for a king|It has towers"],["EARTH","🌍","The planet we live on|It is blue and green"],["BEACH","🏖️","Sand next to the sea|You build sandcastles here"],["OCEAN","🌊","A very big sea|Whales live here"],["FOREST","🌲","A place with many trees|Animals live in it"],["QUEEN","👸","She wears a crown|The wife of a king"],["TEETH","🦷","You brush them every day|You bite food with them"],["MOUTH","👄","You eat with it|You talk with it"],["GLOVES","🧤","You wear them on your hands|They keep your fingers warm"],["SCARF","🧣","You wear it around your neck|It keeps your neck warm"],["JACKET","🧥","You wear it when it is cold|A coat"],["CHAIR","🪑","You sit on it|It has four legs and a back"],["SPOON","🥄","You eat soup with it|You stir with it"],["PLATE","🍽️","You put food on it|A flat round dish"],["BASKET","🧺","You carry things in it|It is woven"],["MANGO","🥭","A sweet yellow tropical fruit|A juicy fruit with a big seed"],["SMILE","😊","You do this when you are happy|A happy face"]],
+hard:[["ELEPHANT","🐘","The biggest land animal, with a trunk|A grey animal with big ears and tusks"],["GIRAFFE","🦒","The tallest animal, with a long neck|It eats leaves from tall trees"],["DOLPHIN","🐬","A smart sea animal that jumps|A friendly sea animal that clicks"],["PENGUIN","🐧","A bird that swims but cannot fly|A black and white bird on the ice"],["RAINBOW","🌈","Seven colours in the sky after rain|An arch of colours"],["BICYCLE","🚲","It has two wheels and pedals|You ride it with your legs"],["CARROT","🥕","An orange vegetable rabbits love|It is good for your eyes"],["SCHOOL","🏫","A place where children learn|You go here with your teacher"],["OCTOPUS","🐙","A sea animal with eight arms|It squirts ink"],["UMBRELLA","☂️","It keeps you dry in the rain|You open it over your head"],["CHICKEN","🐔","A farm bird that lays eggs|It says cluck cluck"],["PUMPKIN","🎃","A big orange vegetable|It is round and grows on a vine"],["DINOSAUR","🦕","A giant animal from long ago|T-Rex is one"],["LIBRARY","📚","A place full of books to borrow|You must be quiet here"],["HOSPITAL","🏥","Doctors and nurses work here|Sick people get better here"],["VOLCANO","🌋","A mountain that can erupt with lava|Hot lava comes out of it"],["BALLOON","🎈","You blow air into it at parties|It floats and can pop"],["CAMERA","📷","You take photos with it|It goes click"],["TEACHER","👩‍🏫","A person who teaches in class|This person marks your homework"],["KITCHEN","🍳","The room where we cook|The stove is in this room"],["BUTTERFLY","🦋","An insect with colourful wings|It was once a caterpillar"],["SANDWICH","🥪","Bread with food inside|Two slices of bread with a filling"],["KANGAROO","🦘","It jumps and carries its baby in a pouch|An animal from Australia that hops"],["CROCODILE","🐊","A big reptile with sharp teeth|It lives in rivers and has a long snout"],["FLAMINGO","🦩","A pink bird that stands on one leg|A tall pink water bird"],["SQUIRREL","🐿️","It has a bushy tail and collects nuts|A small animal that climbs trees"],["HEDGEHOG","🦔","A small animal covered in spikes|It rolls into a ball"],["LADYBUG","🐞","A red insect with black spots|A tiny spotted beetle"],["MUSHROOM","🍄","It grows in damp places and has a cap|Not a plant, it looks like a little umbrella"],["PINEAPPLE","🍍","A spiky tropical fruit|A yellow fruit with a green crown"],["BROCCOLI","🥦","A green vegetable like a small tree|A healthy green vegetable"],["AVOCADO","🥑","A green fruit with a big seed|Guacamole is made from it"],["COCONUT","🥥","A hard brown fruit with water inside|It grows on a palm tree"],["CUPCAKE","🧁","A small cake in a paper cup|A tiny cake with icing"],["POPCORN","🍿","A snack you eat at the cinema|Corn that pops when heated"],["SPAGHETTI","🍝","Long thin pasta|Noodles from Italy with sauce"],["TRACTOR","🚜","A farm vehicle with big wheels|Farmers drive it in the field"],["AMBULANCE","🚑","It takes sick people to hospital|A vehicle with a siren"],["COMPUTER","💻","You type and play games on it|A laptop is one"],["TELEPHONE","☎️","You call people with it|It rings"],["KEYBOARD","⌨️","It has keys with letters|You type on it"],["MAGNET","🧲","It pulls metal things|It sticks to the fridge"],["TELESCOPE","🔭","You look at stars with it|It makes far things look near"],["CALENDAR","📅","It shows days and months|You check dates on it"],["BACKPACK","🎒","You carry books in it to school|A bag on your back"],["TROPHY","🏆","You win it in a contest|A gold cup for champions"],["DIAMOND","💎","A shiny precious stone|It sparkles on a ring"],["LIGHTNING","⚡","A bright flash in a storm|It comes before thunder"],["SNOWMAN","⛄","A man made of snow|It has a carrot nose"],["MOUNTAIN","⛰️","A very high hill|Climbers go to the top"],["ISLAND","🏝️","Land with water all around|Langkawi is one"],["DESERT","🏜️","A hot dry place with sand|Camels live here"],["CHOCOLATE","🍫","A sweet brown treat|It is made from cocoa"],["ASTRONAUT","🧑‍🚀","A person who travels to space|This person wears a space suit"],["SCIENTIST","🧑‍🔬","A person who does experiments|This person works in a lab"],["FARMER","🧑‍🌾","A person who grows food|This person works in a field"],["DENTIST","🪥","A doctor for your teeth|This doctor checks your teeth"],["STRAWBERRY","🍓","A red fruit with tiny seeds outside|A sweet red berry"],["HELICOPTER","🚁","It flies with spinning blades on top|It can fly straight up"],["WATERMELON","🍉","A big green fruit, red inside|A juicy fruit with black seeds"]]
+};
+const CFG={
+  easy:{name:'Easy',sub:'Short words, pictures and the first letter',base:3,max:6,mult:1,decoy:2,pic:1,first:1,hearts:5,hints:2,icon:'🐣'},
+  medium:{name:'Medium',sub:'Longer words, pictures and more trick tiles',base:4,max:8,mult:2,decoy:4,pic:1,first:0,hearts:4,hints:2,icon:'🦊'},
+  hard:{name:'Hard',sub:'Long words, word clues only, lots of trick tiles',base:5,max:9,mult:3,decoy:6,pic:0,first:0,hearts:3,hints:1,icon:'🦁'}};
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const store={get(k,d){try{const v=localStorage.getItem('mariam3-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('mariam3-'+k,JSON.stringify(v))}catch(e){}}};
+let level='easy',stage=1,hearts=5,score=0,stageStart=0,hintsLeft=2,mistakes=0,hintsUsed=0,stagePts=0;
+let W=[],cells={},R=0,C=0,sel=-1,cur=0,rack=[];
+const PCOL=['#ff4d6d','#2f7fd1','#2fbf71','#ff9f1c'];
+let nPlayers=store.get('np',1),pNames=store.get('names',['Player 1','Player 2','Player 3','Player 4']),players=[],turn=0,multi=false;
+const P=()=>players[turn];
+const heartSvg=(on,cls='')=>`<svg class="${cls}" fill="${on?'#ff4d6d':'#d6e2ec'}"><use href="#heart"/></svg>`;
+const starSvg=on=>`<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z" fill="${on?'#ffc93c':'#e3ebf2'}" stroke="${on?'#d9a21a':'#cbd7e1'}" stroke-width="1.2"/></svg>`;
+
+/* ---------- crossword builder ---------- */
+function build(list){
+  const N=26;let best=null;
+  for(let t=0;t<80;t++){
+    const ord=shuffle(list).sort((a,b)=>b[0].length-a[0].length+(Math.random()-.5)*3);
+    const g={},dirs={},pl=[];const at=(r,c)=>g[r+','+c];
+    const fit=(w,r,c,d)=>{const dr=d=='d'?1:0,dc=1-dr,L=w.length;let x=0;
+      if(r<0||c<0||r+dr*(L-1)>=N||c+dc*(L-1)>=N)return -1;
+      if(at(r-dr,c-dc)||at(r+dr*L,c+dc*L))return -1;
+      for(let i=0;i<L;i++){const rr=r+dr*i,cc=c+dc*i,k=rr+','+cc,v=g[k];
+        if(v){if(v!=w[i]||dirs[k]==d)return -1;x++}
+        else if(at(rr+dc,cc+dr)||at(rr-dc,cc-dr))return -1}
+      return x};
+    const put=(it,r,c,d)=>{const dr=d=='d'?1:0,dc=1-dr;for(let i=0;i<it[0].length;i++){const k=(r+dr*i)+','+(c+dc*i);g[k]=it[0][i];dirs[k]=dirs[k]?'x':d}pl.push({w:it[0],clue:it[1],e:it[2],r,c,d})};
+    put(ord[0],13,Math.floor((N-ord[0][0].length)/2),'a');
+    for(const it of ord.slice(1)){const w=it[0],cand=[];
+      for(const p of pl)for(let k=0;k<p.w.length;k++)for(let i=0;i<w.length;i++){
+        if(p.w[k]!=w[i])continue;
+        const d=p.d=='a'?'d':'a',r=p.d=='a'?p.r-i:p.r+k,c=p.d=='a'?p.c+k:p.c-i,x=fit(w,r,c,d);
+        if(x>0)cand.push({r,c,d,x:x+Math.random()*.5})}
+      if(cand.length){cand.sort((a,b)=>b.x-a.x);put(it,cand[0].r,cand[0].c,cand[0].d)}}
+    if(!best||pl.length>best.length)best=pl;
+    if(pl.length==list.length)break;
+  }
+  return best;
+}
+
+/* ---------- home ---------- */
+const person=c=>`<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.5" fill="${c}"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z" fill="${c}"/></svg>`;
+function drawMode(){
+  $('pc').innerHTML=[1,2,3,4].map(n=>`<button class="pb" data-n="${n}" aria-pressed="${n==nPlayers}"><span class="ppl">${Array.from({length:n},(_,i)=>person(n==nPlayers?'#fff':PCOL[i])).join('')}</span>${n==1?'1 player':n+' players'}</button>`).join('');
+  $('names').innerHTML=nPlayers>1?Array.from({length:nPlayers},(_,i)=>`<label style="--pc:${PCOL[i]}"><i></i><input maxlength="14" data-i="${i}" value="${(pNames[i]||'').replace(/[&<>"']/g,'')}" aria-label="Name of player ${i+1}"></label>`).join(''):'';
+  $('mhelp').textContent=nPlayers>1?'Type a name for each player or team. Players take turns on this phone: one word each turn. A right word scores points, a wrong word costs a heart. At the end you see who knows the most words.':'Play by yourself and climb the stages. Your progress is saved.';
+}
+$('pc').addEventListener('click',e=>{const b=e.target.closest('.pb');if(!b)return;nPlayers=+b.dataset.n;store.set('np',nPlayers);beep(500+nPlayers*60,.05);drawMode();showHome()});
+$('names').addEventListener('input',e=>{const i=+e.target.dataset.i;pNames[i]=e.target.value;store.set('names',pNames)});
+function showHome(){
+  multi=false;$('team').classList.add('hide');drawMode();
+  $('home').classList.remove('hide');$('game').classList.add('hide');
+  $('stg').textContent='MarYamAdel';$('hearts').innerHTML='';$('ptsBox').classList.add('hide');
+  $('lvls').innerHTML=Object.entries(CFG).map(([k,c])=>{const s=store.get(k,null),best=store.get(k+'-best',0);
+    return `<button class="lvc ${k[0]}" data-lv="${k}"><span class="tl">${c.icon}</span><b>${c.name}</b><small>${c.sub}</small>
+      <span class="row"><span class="hs">${Array(c.hearts).fill('<svg><use href="#heart"/></svg>').join('')}</span><small>${c.hearts} hearts</small></span>
+      <small>${BANK[k].length} words · ${best?`Best: ${best} points`:'New!'}</small>
+      <span class="go">${nPlayers>1?`Play with ${nPlayers}`:s?`Continue stage ${s.stage}`:'Play'}</span></button>`}).join('');
+}
+$('lvls').addEventListener('click',e=>{const b=e.target.closest('.lvc');if(!b)return;beep(600,.06);startLevel(b.dataset.lv)});
+$('resetAll').addEventListener('click',()=>{Object.keys(CFG).forEach(k=>store.set(k,null));showHome()});
+$('homeBtn').addEventListener('click',()=>{if(multi&&!$('game').classList.contains('hide'))showResults();else showHome()});
+
+function startLevel(lv){
+  level=lv;const s=store.get(lv,null);
+  multi=nPlayers>1;
+  if(multi){stage=1;turn=0;players=Array.from({length:nPlayers},(_,i)=>({name:(pNames[i]||'').trim()||'Player '+(i+1),c:PCOL[i],score:0,hearts:CFG[lv].hearts,hints:CFG[lv].hints,right:0,wrong:0}));score=0;hearts=CFG[lv].hearts}
+  else if(s){stage=s.stage;score=s.score;hearts=s.hearts}else{stage=1;score=0;hearts=CFG[lv].hearts}
+  $('home').classList.add('hide');$('game').classList.remove('hide');$('ptsBox').classList.remove('hide');
+  startStage();
+}
+function save(){if(!multi)store.set(level,{stage,score:stageStart,hearts})}
+
+/* ---------- stage ---------- */
+function startStage(){
+  const cf=CFG[level],n=Math.min(cf.max,cf.base+Math.floor((stage-1)/2));
+  // fresh questions: draw only words this player has not seen yet on this level
+  let used=store.get(level+'-used',[]),fresh=BANK[level].filter(x=>!used.includes(x[0]));
+  if(fresh.length<n+4){used=[];fresh=BANK[level].slice()}
+  const mk=x=>{const cl=x[2].split('|');return [x[0],cl[Math.random()*cl.length|0],x[1]]};
+  let pl=[];
+  for(let t=0;t<25&&pl.length<n;t++){const q=build(shuffle(fresh).slice(0,n+4).map(mk));if(q.length>pl.length)pl=q}
+  pl=pl.slice(0,n);
+  store.set(level+'-used',used.concat(pl.map(p=>p.w)));
+  const r0=Math.min(...pl.map(p=>p.r)),c0=Math.min(...pl.map(p=>p.c));pl.forEach(p=>{p.r-=r0;p.c-=c0});
+  R=Math.max(...pl.map(p=>p.r+(p.d=='d'?p.w.length:1)));C=Math.max(...pl.map(p=>p.c+(p.d=='a'?p.w.length:1)));
+  const starts=[...new Set(pl.map(p=>p.r*100+p.c))].sort((a,b)=>a-b);
+  cells={};
+  pl.forEach((p,i)=>{p.num=starts.indexOf(p.r*100+p.c)+1;p.done=false;p.keys=[];
+    for(let j=0;j<p.w.length;j++){const k=(p.r+(p.d=='d'?j:0))+','+(p.c+(p.d=='a'?j:0));p.keys.push(k);
+      cells[k]=cells[k]||{sol:p.w[j],val:'',lock:false,ws:[]};cells[k].ws.push(i)}});
+  W=pl.sort((a,b)=>a.num-b.num||(a.d=='a'?-1:1));
+  // rebuild word index after sort
+  Object.values(cells).forEach(c=>c.ws=[]);W.forEach((p,i)=>p.keys.forEach(k=>cells[k].ws.push(i)));
+  if(cf.first)W.forEach(p=>{const c=cells[p.keys[0]];c.val=c.sol;c.lock=true});
+  stageStart=score;stagePts=0;hintsLeft=cf.hints;mistakes=0;hintsUsed=0;sel=-1;save();
+  $('stg').textContent=`${cf.name} · ${multi?'Round':'Stage'} ${stage}`;
+  if(multi){players.forEach(q=>{q.hearts=cf.hearts;q.hints=cf.hints});turn=(stage-1)%players.length;load();$('team').classList.remove('hide')}
+  drawHearts();drawPts();drawBoard();drawWords();pick(0);drawTeam();
+  say('happy');
+  if(multi)showTurn();
+}
+function drawHearts(lost){
+  const mx=Math.max(CFG[level].hearts,hearts);
+  $('hearts').innerHTML=Array.from({length:mx},(_,i)=>heartSvg(i<hearts,i===lost?'lost':'')).join('');
+}
+function drawPts(bump){$('pts').textContent=score;if(bump){const b=$('ptsBox');b.classList.remove('up');void b.offsetWidth;b.classList.add('up')}}
+
+function drawBoard(){
+  const b=$('board');b.style.gridTemplateColumns=`repeat(${C},minmax(0,1fr))`;b.style.maxWidth=Math.min(C*60,900)+'px';
+  const nums={};W.forEach(p=>nums[p.keys[0]]=p.num);let h='';
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){const k=r+','+c;
+    h+=cells[k]?`<button class="c w" data-k="${k}" aria-label="square">${nums[k]?`<span class="n">${nums[k]}</span>`:''}<span class="l"></span></button>`:'<div class="c"></div>'}
+  b.innerHTML=h;paint();
+}
+function paint(){
+  const on=sel>=0?W[sel].keys:[];
+  document.querySelectorAll('.c.w').forEach(el=>{const k=el.dataset.k,c=cells[k];
+    el.querySelector('.l').textContent=c.val;
+    el.classList.toggle('f',!!c.val);el.classList.toggle('ok',c.ws.some(i=>W[i].done));
+    el.classList.toggle('hl',on.includes(k)&&!c.val);el.classList.toggle('cur',sel>=0&&!W[sel].done&&on[cur]==k)});
+  document.querySelectorAll('.wc').forEach(el=>{const i=+el.dataset.i;el.classList.toggle('on',i==sel);el.classList.toggle('done',W[i].done)});
+  if(sel>=0)$('dots').innerHTML=W[sel].keys.map(k=>`<i class="${cells[k].val?'f':''}"></i>`).join('');
+  $('hb').textContent=hintsLeft;$('hint').disabled=!hintsLeft;
+}
+function drawWords(){
+  const cf=CFG[level];
+  $('wl').innerHTML=W.map((p,i)=>`<button class="wc" data-i="${i}"><b>${p.num}</b>${cf.pic?`<span class="em">${p.e}</span>`:''}<span>${cf.pic?p.w.length+' letters':p.clue}</span><span class="ar">${p.d=='a'?'→':'↓'}</span></button>`).join('');
+}
+function firstEmpty(i){const k=W[i].keys.findIndex(k=>!cells[k].val);return k<0?W[i].keys.length-1:k}
+function pick(i,at){
+  if(i<0||!W[i])return;sel=i;cur=at!=null?at:firstEmpty(i);
+  const p=W[i],cf=CFG[level];
+  $('pic').className='pic'+(cf.pic?'':' q');$('pic').textContent=cf.pic?p.e:'?';
+  $('cn').textContent=`Word ${p.num} ${p.d=='a'?'→ across':'↓ down'}`;
+  $('ct').textContent=p.done?`${p.w}! Well done.`:p.clue;
+  makeRack();paint();
+}
+function makeRack(){
+  if(sel<0){rack=[];return drawRack()}
+  const p=W[sel],need=p.keys.filter(k=>!cells[k].val).map(k=>cells[k].sol),dec=[];
+  const nd=Math.min(10,CFG[level].decoy+Math.floor((stage-1)/2));
+  // trick tiles: letters from the other words on the board first, so they look believable
+  const pool=shuffle(W.filter((q,j)=>j!=sel).flatMap(q=>q.w.split('')).concat('ETAOINSRLDUCMBGP'.split('')));
+  if(need.length)for(let i=0;i<nd;i++)dec.push(pool[i%pool.length]);
+  rack=shuffle(need.concat(dec));drawRack(1);
+}
+function drawRack(anim){
+  const done=sel>=0&&W[sel].done;
+  $('rack').innerHTML=rack.length&&!done?rack.map((l,i)=>`<button class="tile" data-t="${i}" aria-label="${l}" style="${anim?`animation-delay:${i*50}ms`:'animation:none'}">${l}<sub>${VAL[l]}</sub></button>`).join(''):`<span class="msg">${done?'Yay! Tap another word.':'Tap a word on the board'}</span>`;
+}
+function place(l){
+  if(sel<0||W[sel].done)return;const p=W[sel];let j=cur;
+  while(j<p.keys.length&&cells[p.keys[j]].val)j++;
+  if(j>=p.keys.length){j=p.keys.findIndex(k=>!cells[k].val);if(j<0)return}
+  cells[p.keys[j]].val=l;cur=Math.min(j+1,p.keys.length-1);
+  const ri=rack.indexOf(l);if(ri>=0)rack.splice(ri,1);
+  beep(520,.05);drawRack();paint();check(sel);
+}
+function check(i){
+  const p=W[i];if(p.done||p.keys.some(k=>!cells[k].val))return;
+  if(p.keys.every(k=>cells[k].val==cells[k].sol)){win(i);W.forEach((q,j)=>{if(!q.done&&q.keys.every(k=>cells[k].val==cells[k].sol))win(j)});if(multi&&!W.every(q=>q.done))setTimeout(endTurn,1000)}
+  else{
+    const bad=p.keys.filter(k=>!cells[k].lock&&cells[k].val!=cells[k].sol);
+    bad.forEach(k=>document.querySelector(`[data-k="${k}"]`).classList.add('bad'));
+    mistakes++;hearts--;if(multi)P().wrong++;drawHearts(hearts);beep(180,.18);say('sad','Oops! Try again.');
+    setTimeout(()=>{bad.forEach(k=>{cells[k].val='';const el=document.querySelector(`[data-k="${k}"]`);if(el)el.classList.remove('bad')});
+      if(multi){cur=firstEmpty(i);makeRack();paint();return endTurn()}
+      if(hearts<=0)return lose();cur=firstEmpty(i);makeRack();paint()},750);
+  }
+}
+function win(i){
+  const p=W[i];p.done=true;p.keys.forEach(k=>cells[k].lock=true);
+  const pts=p.w.split('').reduce((s,l)=>s+VAL[l],0)*CFG[level].mult;score+=pts;stagePts+=pts;if(multi){P().right++;P().score=score;drawTeam()}drawPts(1);
+  p.keys.forEach((k,j)=>setTimeout(()=>{const el=document.querySelector(`[data-k="${k}"]`);el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')},j*60));
+  beep(660,.08);setTimeout(()=>beep(880,.1),90);
+  say('happy',['Great job!','Super!','You got it!','Awesome!','Brilliant!'][Math.random()*5|0]+` +${pts}`);
+  if(i==sel){$('ct').textContent=`${p.w}! Well done.`;drawRack()}
+  paint();
+  if(W.every(q=>q.done))setTimeout(multi?roundEnd:stageClear,700);
+  else if(!multi)setTimeout(()=>{if(sel==i||W[sel].done){const nx=W.findIndex(q=>!q.done);if(nx>=0)pick(nx)}},900);
+}
+function stageClear(){
+  const bonus=10*stage,hb=5*hearts,st=mistakes+hintsUsed==0?3:mistakes+hintsUsed<=2?2:1,mx=CFG[level].hearts;
+  score+=bonus+hb;const gain=hearts<mx;if(gain)hearts++;
+  drawPts(1);drawHearts();
+  const best=store.get(level+'-best',0);if(score>best)store.set(level+'-best',score);
+  $('nextBtn').textContent='Next stage';$('winHome').textContent='Home';
+  $('wT').textContent=`Stage ${stage} clear!`;
+  $('wS').innerHTML=[0,1,2].map(i=>starSvg(i<st)).join('');
+  $('wSum').innerHTML=`<div><span>Words found</span><b>+${stagePts}</b></div><div><span>Stage bonus</span><b>+${bonus}</b></div><div><span>Hearts bonus</span><b>+${hb}</b></div>${gain?'<div><span>Extra heart</span><b>+1 ❤</b></div>':''}<div class="tot"><span>Total points</span><b>${score}</b></div>`;
+  stage++;stageStart=score;save();
+  $('mWin').classList.add('show');confetti();beep(784,.1);setTimeout(()=>beep(1046,.15),120);
+}
+function store_(){if(!multi)return;const q=P();q.hearts=hearts;q.score=score;q.hints=hintsLeft}
+function load(){const q=P();hearts=q.hearts;score=q.score;hintsLeft=q.hints}
+function drawTeam(){
+  if(!multi)return;
+  $('team').innerHTML=players.map((q,i)=>`<div class="tm ${i==turn?'on':''} ${q.hearts<=0?'out':''}" style="--pc:${q.c}"><span class="nm"><i></i></span><span class="st"><span>★ ${q.score}</span><span>♥ ${Math.max(0,q.hearts)}</span></span></div>`).join('');
+  [...$('team').querySelectorAll('.nm')].forEach((el,i)=>el.append(players[i].name));
+  document.querySelector('.bub').classList.add('turn');document.querySelector('.bub').style.setProperty('--pc',P().c);
+}
+function endTurn(){
+  store_();
+  let j=-1;for(let k=1;k<=players.length;k++){const t=(turn+k)%players.length;if(players[t].hearts>0){j=t;break}}
+  if(j<0)return roundEnd(true);
+  turn=j;load();drawHearts();drawPts();drawTeam();showTurn();
+}
+function showTurn(){
+  $('turnBox').style.background=P().c;$('tName').textContent=P().name;
+  $('tMsg').textContent=players.length>1?`Pass the phone to ${P().name}. Choose any word and spell it!`:'';
+  $('mTurn').classList.add('show');beep(620,.06);
+}
+$('readyBtn').addEventListener('click',()=>{$('mTurn').classList.remove('show');const nx=W.findIndex(q=>!q.done);if(nx>=0)pick(nx);say('happy',`Your turn, ${P().name}!`)});
+function rankHtml(){
+  const lab=a=>a>=85?'Word master':a>=65?'Very good':a>=40?'Getting there':'Keep practising';
+  return players.slice().sort((a,b)=>b.score-a.score).map((q,i)=>{const n=q.right+q.wrong,a=n?Math.round(q.right/n*100):0;
+    return `<div class="r" style="--pc:${q.c}"><span class="md">${['🥇','🥈','🥉','🎈'][i]}</span><span class="nm" data-n="${players.indexOf(q)}"></span><b class="sc">${q.score}</b>
+    <span style="grid-column:2/4"><small style="color:#5d7a96">${q.right} right · ${q.wrong} wrong · ${n?a+'% correct':'no words yet'}${n?' · '+lab(a):''}</small><span class="lvlbar"><b style="width:${a}%"></b></span></span></div>`}).join('');
+}
+function fillNames(box){box.querySelectorAll('.nm[data-n]').forEach(el=>el.textContent=players[+el.dataset.n].name)}
+function roundEnd(allOut){
+  store_();drawTeam();
+  $('wT').textContent=allOut?`Round ${stage} over!`:`Round ${stage} done!`;
+  $('wS').innerHTML='';
+  $('wSum').innerHTML=`<div class="rk">${rankHtml()}</div>`;fillNames($('wSum'));
+  $('nextBtn').textContent='Next round';$('winHome').textContent='Finish game';
+  stage++;$('mWin').classList.add('show');if(!allOut)confetti();beep(784,.1);setTimeout(()=>beep(1046,.15),120);
+}
+function showResults(){
+  store_();$('resRk').innerHTML=rankHtml();fillNames($('resRk'));
+  const top=players.slice().sort((a,b)=>b.score-a.score)[0];
+  $('resT').textContent=top.score?`${top.name} is in the lead!`:'Game results';
+  $('mRes').classList.add('show');
+}
+$('keepBtn').addEventListener('click',()=>$('mRes').classList.remove('show'));
+$('endBtn').addEventListener('click',()=>{$('mRes').classList.remove('show');showHome()});
+function lose(){
+  $('lSum').innerHTML=`<div><span>Stage</span><b>${stage}</b></div><div><span>Points kept</span><b>${stageStart}</b></div><div><span>Hearts back</span><b>${CFG[level].hearts} ❤</b></div>`;
+  $('mLose').classList.add('show');
+}
+let mt;function say(m,txt){
+  const el=$('mimi');el.classList.remove('happy','sad');void el.offsetWidth;if(m)el.classList.add(m);
+  $('mouth').setAttribute('d',m=='sad'?'M3 13q12 -12 24 0':'M3 3q12 14 24 0');
+  if(txt){$('cn').textContent=txt;clearTimeout(mt);mt=setTimeout(()=>{if(sel>=0){const p=W[sel];$('cn').textContent=`Word ${p.num} ${p.d=='a'?'→ across':'↓ down'}`}$('mouth').setAttribute('d','M3 3q12 14 24 0')},1600)}
+}
+let ac;function beep(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d+.1);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d+.12)}catch(e){}}
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('conf'),x=cv.getContext('2d');cv.width=innerWidth;cv.height=innerHeight;
+  const cols=['#ff4d6d','#ffc93c','#8a5cf6','#2fbf71','#7cc7ff','#ff8fb1'];
+  const ps=Array.from({length:140},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,v:2+Math.random()*3,s:6+Math.random()*7,c:cols[Math.random()*6|0],a:Math.random()*6}));
+  let t=0;const step=()=>{x.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.y+=p.v;p.a+=.1;x.fillStyle=p.c;x.save();x.translate(p.x+Math.sin(p.a)*8,p.y);x.rotate(p.a);x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});if(++t<220)requestAnimationFrame(step);else x.clearRect(0,0,cv.width,cv.height)};step();
+}
+
+/* ---------- events ---------- */
+$('board').addEventListener('click',e=>{
+  const el=e.target.closest('.c.w');if(!el)return;const k=el.dataset.k,ws=cells[k].ws;
+  let i=ws[0];if(ws.length>1&&ws.includes(sel)&&W[sel].keys[cur]==k)i=ws.find(w=>w!=sel);else if(ws.includes(sel))i=sel;
+  pick(i,W[i].keys.indexOf(k));
+});
+$('wl').addEventListener('click',e=>{const b=e.target.closest('.wc');if(b){pick(+b.dataset.i);$('board').scrollIntoView({behavior:'smooth',block:'center'})}});
+$('rack').addEventListener('click',e=>{const t=e.target.closest('.tile');if(t)place(rack[+t.dataset.t])});
+$('back').addEventListener('click',()=>{
+  if(sel<0)return;const p=W[sel];
+  for(let j=p.keys.length-1;j>=0;j--){const c=cells[p.keys[j]];if(c.val&&!c.lock){rack.push(c.val);c.val='';cur=j;break}}
+  drawRack();paint();
+});
+$('hint').addEventListener('click',()=>{
+  if(sel<0||W[sel].done||!hintsLeft)return;const p=W[sel];
+  const j=p.keys.findIndex(k=>!cells[k].val||cells[k].val!=cells[k].sol);if(j<0)return;
+  const c=cells[p.keys[j]];if(c.val&&!c.lock)rack.push(c.val);
+  c.val=c.sol;c.lock=true;hintsLeft--;hintsUsed++;
+  const ri=rack.indexOf(c.sol);if(ri>=0)rack.splice(ri,1);
+  if(!CFG[level].pic){$('pic').textContent=p.e;$('pic').className='pic'}
+  say('happy','Here is a letter!');beep(740,.06);
+  cur=firstEmpty(sel);drawRack();paint();check(sel);
+});
+$('nextBtn').addEventListener('click',()=>{$('mWin').classList.remove('show');startStage()});
+$('winHome').addEventListener('click',()=>{$('mWin').classList.remove('show');if(multi){$('resT').textContent='Final results';showResults();$('keepBtn').classList.add('hide')}else showHome()});
+$('endBtn').addEventListener('click',()=>$('keepBtn').classList.remove('hide'));
+$('retryBtn').addEventListener('click',()=>{$('mLose').classList.remove('show');score=stageStart;hearts=CFG[level].hearts;startStage()});
+$('loseHome').addEventListener('click',()=>{$('mLose').classList.remove('show');score=stageStart;hearts=CFG[level].hearts;save();showHome()});
+document.addEventListener('keydown',e=>{
+  if($('game').classList.contains('hide')||document.querySelector('.modal.show'))return;
+  if(/^[a-z]$/i.test(e.key)&&!e.ctrlKey&&!e.metaKey){place(e.key.toUpperCase());e.preventDefault()}
+  else if(e.key=='Backspace'){$('back').click();e.preventDefault()}
+});
+
+/* ---------- install as app ---------- */
+let deferred=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('inst').classList.add('on')});
+if(!standalone&&/iphone|ipad|ipod/i.test(navigator.userAgent))$('inst').classList.add('on');
+$('inst').addEventListener('click',async()=>{
+  if(deferred){deferred.prompt();try{await deferred.userChoice}catch(e){}deferred=null;$('inst').classList.remove('on')}
+  else{showHome();$('ios').classList.toggle('on')}
+});
+addEventListener('appinstalled',()=>$('inst').classList.remove('on'));
+if('serviceWorker' in navigator&&location.protocol=='https:'&&location.hostname.endsWith('github.io')){
+  try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+showHome();
+}
+</script>
+</body>
+</html>
